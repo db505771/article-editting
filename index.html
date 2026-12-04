@@ -225,9 +225,6 @@ input:focus {
   opacity: 0.5;
   pointer-events: none;
 }
-.toolbar {
-  display: none !important;
-}
 </style>
 </head>
 
@@ -367,11 +364,6 @@ input:focus {
 const CSV_URL =
   "https://docs.google.com/spreadsheets/d/e/2PACX-1vS76e25xZtn37_ZBTRzd8fkpaNwKreylZFUUMtPKn7I42dJDwc6ihCybjwv1ZmA67oueOAcGge15oXY/pub?gid=0&single=true&output=csv";
 
-/*
-  Replace with your authenticated article
-  update API when it is ready.
-*/
-
 const UPDATE_API = "https://script.google.com/macros/s/AKfycbzbGH4hoQwn5zJF1Ar8WrX1OzApzwROzPn0h35y9WB1Pe-JQjUfY39WXSFqCDkjpYpVuQ/exec";
 
 const root = document.documentElement;
@@ -391,7 +383,6 @@ let underReview = false;
 /* URL DECODING */
 
 function decode(value) {
-
   try {
     return decodeURIComponent(value || "");
   } catch {
@@ -402,7 +393,6 @@ function decode(value) {
 /* READ URL */
 
 function readURL() {
-
   const parts = window.location.hash
     .slice(1)
     .split("/")
@@ -422,7 +412,6 @@ function readURL() {
 /* VALIDATE COLORS */
 
 function getColor(value, fallback) {
-
   value = String(value || "")
     .trim()
     .replace(/^#/, "");
@@ -443,16 +432,13 @@ function getColor(value, fallback) {
 const loadedFonts = new Set();
 
 function setFont(variable, value) {
-
   value = String(value || "").trim();
 
   if (!value || !/^[a-zA-Z0-9 _-]+$/.test(value)) {
-
     root.style.setProperty(
       variable,
       "system-ui, sans-serif"
     );
-
     return;
   }
 
@@ -475,28 +461,21 @@ function setFont(variable, value) {
   );
 
   if (standard) {
-
     root.style.setProperty(
       variable,
       standard + ", sans-serif"
     );
-
     return;
   }
 
   if (!loadedFonts.has(value)) {
-
     const link = document.createElement("link");
-
     link.rel = "stylesheet";
-
     link.href =
       "https://fonts.googleapis.com/css2?family=" +
       encodeURIComponent(value).replace(/%20/g, "+") +
       ":wght@300;400;500;600;700;800&display=swap";
-
     document.head.appendChild(link);
-
     loadedFonts.add(value);
   }
 
@@ -509,7 +488,6 @@ function setFont(variable, value) {
 /* APPLY URL THEME */
 
 function applyTheme(data) {
-
   root.style.setProperty(
     "--color1",
     getColor(data.color1, "#FFFFFF")
@@ -537,50 +515,35 @@ function applyTheme(data) {
 /* CSV PARSER */
 
 function parseCSV(csv) {
-
   csv = csv.replace(/^\uFEFF/, "");
 
   const rows = [];
-
   let row = [];
   let cell = "";
   let insideQuotes = false;
 
   for (let i = 0; i < csv.length; i++) {
-
     const char = csv[i];
     const next = csv[i + 1];
 
     if (char === '"') {
-
       if (insideQuotes && next === '"') {
-
         cell += '"';
         i++;
-
       } else if (insideQuotes) {
-
         insideQuotes = false;
-
       } else if (cell === "") {
-
         insideQuotes = true;
-
       } else {
-
         cell += char;
       }
-
     } else if (char === "," && !insideQuotes) {
-
       row.push(cell);
       cell = "";
-
     } else if (
       (char === "\n" || char === "\r") &&
       !insideQuotes
     ) {
-
       row.push(cell);
       rows.push(row);
 
@@ -590,15 +553,12 @@ function parseCSV(csv) {
       if (char === "\r" && next === "\n") {
         i++;
       }
-
     } else {
-
       cell += char;
     }
   }
 
   if (cell !== "" || row.length) {
-
     row.push(cell);
     rows.push(row);
   }
@@ -609,14 +569,12 @@ function parseCSV(csv) {
 /* FORMATTING BUTTONS */
 
 function formatSelection(before, after) {
-
   if (underReview) {
     return;
   }
 
   const start = articleText.selectionStart;
   const end = articleText.selectionEnd;
-
   const selected = articleText.value.slice(start, end);
 
   articleText.setRangeText(
@@ -637,17 +595,14 @@ function formatSelection(before, after) {
 /* KEEP TEXT SELECTION ON TOOLBAR TAP */
 
 document.querySelectorAll(".tool").forEach(button => {
-
   button.addEventListener("pointerdown", event => {
     event.preventDefault();
   });
-
 });
 
 /* REVIEW MODE */
 
 function setReviewMode(enabled) {
-
   underReview = enabled;
 
   form.classList.toggle(
@@ -659,9 +614,7 @@ function setReviewMode(enabled) {
   articleText.disabled = enabled;
 
   document.querySelectorAll(".tool").forEach(button => {
-
     button.disabled = enabled;
-
   });
 
   updateButton.disabled = enabled || saving;
@@ -670,7 +623,6 @@ function setReviewMode(enabled) {
 /* SHOW ARTICLE UNDER REVIEW */
 
 function showUnderReview() {
-
   summary.value = "";
   articleText.value = "";
 
@@ -685,7 +637,6 @@ function showUnderReview() {
 /* LOAD ARTICLE */
 
 async function loadArticle() {
-
   const version = ++loadVersion;
   const data = readURL();
 
@@ -705,14 +656,11 @@ async function loadArticle() {
   setReviewMode(false);
 
   if (!articleID) {
-
     showUnderReview();
-
     return;
   }
 
   try {
-
     const response = await fetch(
       CSV_URL + "&_=" + Date.now(),
       {
@@ -735,29 +683,17 @@ async function loadArticle() {
     }
 
     const rows = parseCSV(csv);
-
     let found = null;
 
-    /*
-      A = Article ID
-      B = Article Text
-      C = Article Summary
-    */
-
     for (let i = rows.length - 1; i >= 0; i--) {
-
       if (String(rows[i][0] || "").trim() === articleID) {
-
         found = rows[i];
-
         break;
       }
     }
 
     if (!found) {
-
       showUnderReview();
-
       return;
     }
 
@@ -772,7 +708,6 @@ async function loadArticle() {
     updateButton.disabled = saving;
 
   } catch (error) {
-
     if (version !== loadVersion) {
       return;
     }
@@ -787,7 +722,6 @@ async function loadArticle() {
 /* UPDATE ARTICLE */
 
 form.addEventListener("submit", async event => {
-
   event.preventDefault();
 
   if (saving || underReview) {
@@ -795,18 +729,14 @@ form.addEventListener("submit", async event => {
   }
 
   if (!UPDATE_API) {
-
     status.textContent =
       "Article update API has not been connected.";
-
     return;
   }
 
   if (!articleText.value.trim()) {
-
     status.textContent =
       "Please enter article text.";
-
     return;
   }
 
@@ -818,26 +748,17 @@ form.addEventListener("submit", async event => {
   status.textContent = "Saving article...";
 
   try {
-
     const response = await fetch(UPDATE_API, {
-
       method: "POST",
-
-      credentials: "include",
-
       headers: {
         "Content-Type": "text/plain;charset=utf-8"
       },
-
       body: JSON.stringify({
-
         action: "updateArticle",
         id: articleID,
         text: articleText.value,
         summary: summary.value
-
       })
-
     });
 
     if (!response.ok) {
@@ -847,37 +768,28 @@ form.addEventListener("submit", async event => {
     const result = await response.json();
 
     if (!result.success) {
-
       throw new Error(
         result.message || "Update failed"
       );
     }
 
     if (version === loadVersion) {
-
       status.textContent =
         "Article updated successfully!";
-
     }
 
   } catch (error) {
-
     if (version === loadVersion) {
-
-      status.textContent =
-        "Unable to update article. Please try again.";
-
+      status.textContent = error.message || "Unable to update article. Please try again.";
     }
 
     console.error(error);
 
   } finally {
-
     saving = false;
     updateButton.disabled = underReview;
     updateButton.textContent = "UPDATE ARTICLE";
   }
-
 });
 
 /* INITIAL LOAD */
