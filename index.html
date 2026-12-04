@@ -1,0 +1,894 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Edit Article</title>
+
+<style>
+:root {
+  --color1: #FFFFFF;
+  --color2: #FFFFFF;
+  --color3: #AAAAAA;
+  --color4: #666666;
+
+  --gradient1: linear-gradient(
+    90deg, var(--color1) 0%, var(--color2) 100%
+  );
+
+  --gradient2: linear-gradient(
+    90deg, var(--color3) 0%, var(--color4) 100%
+  );
+
+  --font1: system-ui, sans-serif;
+  --font2: system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  background: transparent;
+  font-family: var(--font2);
+  overflow-x: hidden;
+}
+
+.page {
+  padding: 12px;
+}
+
+.primary {
+  color: var(--color1);
+  background: var(--gradient1);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.secondary {
+  color: var(--color3);
+  background: var(--gradient2);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* FORM */
+
+.field {
+  margin-bottom: 20px;
+}
+
+label {
+  display: table;
+  font-family: var(--font1);
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+/* INPUTS ALWAYS WHITE */
+
+textarea,
+input {
+  display: block;
+  width: 100%;
+  background: transparent;
+  border: 1px solid #FFFFFF;
+  border-radius: 5px;
+  padding: 12px;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  caret-color: #FFFFFF;
+  font-family: var(--font2);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+textarea {
+  resize: vertical;
+}
+
+textarea::placeholder,
+input::placeholder {
+  color: rgba(255,255,255,0.5);
+  -webkit-text-fill-color: rgba(255,255,255,0.5);
+}
+
+textarea:focus,
+input:focus {
+  border-color: #FFFFFF;
+  box-shadow: 0 0 0 1px #FFFFFF;
+}
+
+#summary {
+  min-height: 65px;
+}
+
+#articleText {
+  min-height: 300px;
+}
+
+/* FORMATTING TOOLBAR */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.tool {
+  background: transparent;
+  border: 1px solid var(--color3);
+  border-radius: 5px;
+  padding: 7px 12px;
+  cursor: pointer;
+  font-family: var(--font1);
+  font-size: 14px;
+}
+
+.tool:active {
+  opacity: 0.6;
+}
+
+/* UPDATE BUTTON ALWAYS WHITE */
+
+.update-button {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 14px;
+  border: none;
+  border-radius: 5px;
+  background: #FFFFFF !important;
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  font-family: var(--font1);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.update-button:active {
+  opacity: 0.8;
+}
+
+.update-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* STATUS */
+
+.status {
+  text-align: center;
+  font-size: 13px;
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ARTICLE UNDER REVIEW */
+
+.input-wrapper {
+  position: relative;
+}
+
+.review-message {
+  display: none;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 12px;
+  pointer-events: none;
+  font-family: var(--font2);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.review-message span {
+  display: inline-block;
+}
+
+.under-review textarea {
+  filter: blur(3px);
+  -webkit-filter: blur(3px);
+  opacity: 0.5;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  resize: none;
+}
+
+.under-review .review-message {
+  display: flex;
+}
+
+.under-review .toolbar {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="page">
+
+  <div id="loading" class="status secondary">
+    Loading article...
+  </div>
+
+  <form id="editForm" class="hidden">
+
+    <div class="field">
+
+      <label class="primary" for="summary">
+        Article Summary
+      </label>
+
+      <div class="input-wrapper">
+
+        <textarea
+          id="summary"
+          placeholder="Enter article summary..."
+        ></textarea>
+
+        <div class="review-message">
+          <span class="secondary">
+            Unavailable when in review
+          </span>
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="field">
+
+      <label class="primary" for="articleText">
+        Article Text
+      </label>
+
+      <div class="toolbar">
+
+        <button
+          type="button"
+          class="tool"
+          onclick="formatSelection('**','**')"
+        >
+          <span class="primary"><b>B</b></span>
+        </button>
+
+        <button
+          type="button"
+          class="tool"
+          onclick="formatSelection('*','*')"
+        >
+          <span class="primary"><i>I</i></span>
+        </button>
+
+        <button
+          type="button"
+          class="tool"
+          onclick="formatSelection('__','__')"
+        >
+          <span class="primary"><u>U</u></span>
+        </button>
+
+        <button
+          type="button"
+          class="tool"
+          onclick="formatSelection('~~','~~')"
+        >
+          <span class="primary"><s>S</s></span>
+        </button>
+
+        <button
+          type="button"
+          class="tool"
+          onclick="formatSelection('# ','')"
+        >
+          <span class="primary">H1</span>
+        </button>
+
+        <button
+          type="button"
+          class="tool"
+          onclick="formatSelection('## ','')"
+        >
+          <span class="primary">H2</span>
+        </button>
+
+        <button
+          type="button"
+          class="tool"
+          onclick="formatSelection('- ','')"
+        >
+          <span class="primary">• List</span>
+        </button>
+
+      </div>
+
+      <div class="input-wrapper">
+
+        <textarea
+          id="articleText"
+          placeholder="Enter article text..."
+          required
+        ></textarea>
+
+        <div class="review-message">
+          <span class="secondary">
+            Unavailable when in review
+          </span>
+        </div>
+
+      </div>
+
+    </div>
+
+    <button
+      type="submit"
+      id="updateButton"
+      class="update-button"
+    >
+      UPDATE ARTICLE
+    </button>
+
+    <div id="status" class="status secondary"></div>
+
+  </form>
+
+</div>
+
+<script>
+
+const CSV_URL =
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vS76e25xZtn37_ZBTRzd8fkpaNwKreylZFUUMtPKn7I42dJDwc6ihCybjwv1ZmA67oueOAcGge15oXY/pub?gid=0&single=true&output=csv";
+
+/*
+  Replace with your authenticated article
+  update API when it is ready.
+*/
+
+const UPDATE_API = "";
+
+const root = document.documentElement;
+
+const form = document.getElementById("editForm");
+const loading = document.getElementById("loading");
+const summary = document.getElementById("summary");
+const articleText = document.getElementById("articleText");
+const updateButton = document.getElementById("updateButton");
+const status = document.getElementById("status");
+
+let articleID = "";
+let loadVersion = 0;
+let saving = false;
+let underReview = false;
+
+/* URL DECODING */
+
+function decode(value) {
+
+  try {
+    return decodeURIComponent(value || "");
+  } catch {
+    return value || "";
+  }
+}
+
+/* READ URL */
+
+function readURL() {
+
+  const parts = window.location.hash
+    .slice(1)
+    .split("/")
+    .map(decode);
+
+  return {
+    color1: parts[0] || "",
+    color2: parts[1] || "",
+    color3: parts[2] || "",
+    color4: parts[3] || "",
+    font1: parts[4] || "",
+    font2: parts[5] || "",
+    id: (parts[6] || "").trim()
+  };
+}
+
+/* VALIDATE COLORS */
+
+function getColor(value, fallback) {
+
+  value = String(value || "")
+    .trim()
+    .replace(/^#/, "");
+
+  if (/^[0-9a-fA-F]{6}$/.test(value)) {
+    return "#" + value;
+  }
+
+  if (/^[0-9a-fA-F]{3}$/.test(value)) {
+    return "#" + value;
+  }
+
+  return fallback;
+}
+
+/* FONTS */
+
+const loadedFonts = new Set();
+
+function setFont(variable, value) {
+
+  value = String(value || "").trim();
+
+  if (!value || !/^[a-zA-Z0-9 _-]+$/.test(value)) {
+
+    root.style.setProperty(
+      variable,
+      "system-ui, sans-serif"
+    );
+
+    return;
+  }
+
+  const standardFonts = [
+    "system-ui",
+    "sans-serif",
+    "serif",
+    "monospace",
+    "cursive",
+    "fantasy",
+    "Arial",
+    "Helvetica",
+    "Georgia",
+    "Verdana",
+    "Times New Roman"
+  ];
+
+  const standard = standardFonts.find(
+    font => font.toLowerCase() === value.toLowerCase()
+  );
+
+  if (standard) {
+
+    root.style.setProperty(
+      variable,
+      standard + ", sans-serif"
+    );
+
+    return;
+  }
+
+  if (!loadedFonts.has(value)) {
+
+    const link = document.createElement("link");
+
+    link.rel = "stylesheet";
+
+    link.href =
+      "https://fonts.googleapis.com/css2?family=" +
+      encodeURIComponent(value).replace(/%20/g, "+") +
+      ":wght@300;400;500;600;700;800&display=swap";
+
+    document.head.appendChild(link);
+
+    loadedFonts.add(value);
+  }
+
+  root.style.setProperty(
+    variable,
+    '"' + value + '", system-ui, sans-serif'
+  );
+}
+
+/* APPLY URL THEME */
+
+function applyTheme(data) {
+
+  root.style.setProperty(
+    "--color1",
+    getColor(data.color1, "#FFFFFF")
+  );
+
+  root.style.setProperty(
+    "--color2",
+    getColor(data.color2, "#FFFFFF")
+  );
+
+  root.style.setProperty(
+    "--color3",
+    getColor(data.color3, "#AAAAAA")
+  );
+
+  root.style.setProperty(
+    "--color4",
+    getColor(data.color4, "#666666")
+  );
+
+  setFont("--font1", data.font1);
+  setFont("--font2", data.font2);
+}
+
+/* CSV PARSER */
+
+function parseCSV(csv) {
+
+  csv = csv.replace(/^\uFEFF/, "");
+
+  const rows = [];
+
+  let row = [];
+  let cell = "";
+  let insideQuotes = false;
+
+  for (let i = 0; i < csv.length; i++) {
+
+    const char = csv[i];
+    const next = csv[i + 1];
+
+    if (char === '"') {
+
+      if (insideQuotes && next === '"') {
+
+        cell += '"';
+        i++;
+
+      } else if (insideQuotes) {
+
+        insideQuotes = false;
+
+      } else if (cell === "") {
+
+        insideQuotes = true;
+
+      } else {
+
+        cell += char;
+      }
+
+    } else if (char === "," && !insideQuotes) {
+
+      row.push(cell);
+      cell = "";
+
+    } else if (
+      (char === "\n" || char === "\r") &&
+      !insideQuotes
+    ) {
+
+      row.push(cell);
+      rows.push(row);
+
+      row = [];
+      cell = "";
+
+      if (char === "\r" && next === "\n") {
+        i++;
+      }
+
+    } else {
+
+      cell += char;
+    }
+  }
+
+  if (cell !== "" || row.length) {
+
+    row.push(cell);
+    rows.push(row);
+  }
+
+  return rows;
+}
+
+/* FORMATTING BUTTONS */
+
+function formatSelection(before, after) {
+
+  if (underReview) {
+    return;
+  }
+
+  const start = articleText.selectionStart;
+  const end = articleText.selectionEnd;
+
+  const selected = articleText.value.slice(start, end);
+
+  articleText.setRangeText(
+    before + selected + after,
+    start,
+    end,
+    "select"
+  );
+
+  articleText.focus();
+
+  articleText.setSelectionRange(
+    start + before.length,
+    start + before.length + selected.length
+  );
+}
+
+/* KEEP TEXT SELECTION ON TOOLBAR TAP */
+
+document.querySelectorAll(".tool").forEach(button => {
+
+  button.addEventListener("pointerdown", event => {
+    event.preventDefault();
+  });
+
+});
+
+/* REVIEW MODE */
+
+function setReviewMode(enabled) {
+
+  underReview = enabled;
+
+  form.classList.toggle(
+    "under-review",
+    enabled
+  );
+
+  summary.disabled = enabled;
+  articleText.disabled = enabled;
+
+  document.querySelectorAll(".tool").forEach(button => {
+
+    button.disabled = enabled;
+
+  });
+
+  updateButton.disabled = enabled || saving;
+}
+
+/* SHOW ARTICLE UNDER REVIEW */
+
+function showUnderReview() {
+
+  summary.value = "";
+  articleText.value = "";
+
+  setReviewMode(true);
+
+  loading.classList.add("hidden");
+  form.classList.remove("hidden");
+
+  status.textContent = "";
+}
+
+/* LOAD ARTICLE */
+
+async function loadArticle() {
+
+  const version = ++loadVersion;
+  const data = readURL();
+
+  applyTheme(data);
+
+  articleID = data.id;
+
+  form.classList.add("hidden");
+  loading.classList.remove("hidden");
+
+  loading.textContent = "Loading article...";
+  status.textContent = "";
+
+  summary.value = "";
+  articleText.value = "";
+
+  setReviewMode(false);
+
+  if (!articleID) {
+
+    showUnderReview();
+
+    return;
+  }
+
+  try {
+
+    const response = await fetch(
+      CSV_URL + "&_=" + Date.now(),
+      {
+        cache: "no-store"
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Unable to load CSV");
+    }
+
+    const csv = await response.text();
+
+    if (version !== loadVersion) {
+      return;
+    }
+
+    if (/^\s*<(?:!doctype|html)/i.test(csv)) {
+      throw new Error("Invalid CSV response");
+    }
+
+    const rows = parseCSV(csv);
+
+    let found = null;
+
+    /*
+      A = Article ID
+      B = Article Text
+      C = Article Summary
+    */
+
+    for (let i = rows.length - 1; i >= 0; i--) {
+
+      if (String(rows[i][0] || "").trim() === articleID) {
+
+        found = rows[i];
+
+        break;
+      }
+    }
+
+    if (!found) {
+
+      showUnderReview();
+
+      return;
+    }
+
+    articleText.value = found[1] || "";
+    summary.value = found[2] || "";
+
+    setReviewMode(false);
+
+    loading.classList.add("hidden");
+    form.classList.remove("hidden");
+
+    updateButton.disabled = saving;
+
+  } catch (error) {
+
+    if (version !== loadVersion) {
+      return;
+    }
+
+    loading.textContent =
+      "Unable to load article. Please try again.";
+
+    console.error(error);
+  }
+}
+
+/* UPDATE ARTICLE */
+
+form.addEventListener("submit", async event => {
+
+  event.preventDefault();
+
+  if (saving || underReview) {
+    return;
+  }
+
+  if (!UPDATE_API) {
+
+    status.textContent =
+      "Article update API has not been connected.";
+
+    return;
+  }
+
+  if (!articleText.value.trim()) {
+
+    status.textContent =
+      "Please enter article text.";
+
+    return;
+  }
+
+  const version = loadVersion;
+
+  saving = true;
+  updateButton.disabled = true;
+  updateButton.textContent = "UPDATING...";
+  status.textContent = "Saving article...";
+
+  try {
+
+    const response = await fetch(UPDATE_API, {
+
+      method: "POST",
+
+      credentials: "include",
+
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+
+      body: JSON.stringify({
+
+        action: "updateArticle",
+        id: articleID,
+        text: articleText.value,
+        summary: summary.value
+
+      })
+
+    });
+
+    if (!response.ok) {
+      throw new Error("Update failed");
+    }
+
+    const result = await response.json();
+
+    if (!result.success) {
+
+      throw new Error(
+        result.message || "Update failed"
+      );
+    }
+
+    if (version === loadVersion) {
+
+      status.textContent =
+        "Article updated successfully!";
+
+    }
+
+  } catch (error) {
+
+    if (version === loadVersion) {
+
+      status.textContent =
+        "Unable to update article. Please try again.";
+
+    }
+
+    console.error(error);
+
+  } finally {
+
+    saving = false;
+    updateButton.disabled = underReview;
+    updateButton.textContent = "UPDATE ARTICLE";
+  }
+
+});
+
+/* INITIAL LOAD */
+
+loadArticle();
+
+window.addEventListener(
+  "hashchange",
+  loadArticle
+);
+
+</script>
+
+</body>
+</html>
